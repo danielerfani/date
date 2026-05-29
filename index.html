@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>یک دیت مان نره? 💕</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="particles" aria-hidden="true"></canvas>
+
+    <main class="page">
+      <!-- Step 1: Ask -->
+      <section class="card step" id="step-ask">
+        <div class="card__image-wrap">
+          <img
+            src="assets/cat.gif?v=2"
+            alt="Pishi"
+            class="card__image"
+            width="200"
+            height="200"
+          />
+        </div>
+        <h1 class="card__title">
+          <span class="card__petal" aria-hidden="true">🌸</span>
+          یک دیت مون نشه؟
+          <span class="card__petal" aria-hidden="true">🌸</span>
+        </h1>
+        <div class="card__actions">
+          <div class="btn-row" id="btn-row">
+            <button type="button" class="btn btn--yes" id="btn-yes" data-next="step-react">
+              آره <span aria-hidden="true">💕</span>
+            </button>
+            <span class="no-anchor" id="no-anchor" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Reaction -->
+      <section class="card step hidden" id="step-react">
+        <div class="card__icon-wrap card__icon-wrap--square">
+          <img src="assets/happy-cat.gif"
+            alt="Pishi"
+            class="card__image"
+            width="200"
+            height="200" 
+          />
+        </div>
+        <h1 class="card__title card__title--lg">صبر کن ببینم، تو واقعاً گفتی بله؟؟ 😭</h1>
+        <p class="card__subtitle">من آمادگی نه شنیدن رو داشتم! 😂</p>
+        <button type="button" class="btn btn--soft" data-next="step-schedule">
+          خوب، خوب...! →
+        </button>
+      </section>
+
+      <!-- Step 3: Schedule -->
+      <section class="card step hidden" id="step-schedule">
+        <div class="step__header-icons" aria-hidden="true">📅 🐾</div>
+        <h1 class="card__title card__title--lg">خوب، چه روزی خالیی؟</h1>
+        <form class="form" id="schedule-form">
+          <label class="form__label" for="date-pick">تاریخ رو انتخاب کن:</label>
+          <input type="date" id="date-pick" class="form__input" required />
+
+          <label class="form__label" for="time-pick">رمان چی؟ ⏰</label>
+          <select id="time-pick" class="form__input form__select" required>
+            <option value="" disabled selected>Select a time...</option>
+            <option value="1:00 PM">1:00 PM</option>
+            <option value="2:00 PM">2:00 PM</option>
+            <option value="3:00 PM">3:00 PM</option>
+            <option value="4:00 PM">4:00 PM</option>
+            <option value="5:00 PM">5:00 PM</option>
+            <option value="6:00 PM">6:00 PM</option>
+            <option value="7:00 PM">7:00 PM</option>
+            <option value="8:00 PM">8:00 PM</option>
+            <option value="9:00 PM">9:00 PM</option>
+            <option value="10:00 PM">10:00 PM</option>
+            <option value="11:00 PM">11:00 PM</option>
+            <option value="12:00 PM">12:00 PM</option>
+          </select>
+          <button type="submit" class="btn btn--yes btn--full">set the date! 💌</button>
+        </form>
+      </section>
+
+      <!-- Step 4: Food -->
+      <section class="card step hidden" id="step-food">
+        <h1 class="card__title card__title--lg">چی توی حالت هست? 🍜✨</h1>
+        <div class="food-grid" id="food-grid">
+          <button type="button" class="food-btn" data-food="Pizza">🍕<span>Pizza</span></button>
+          <button type="button" class="food-btn" data-food="Sushi">🍣<span>Sushi</span></button>
+          <button type="button" class="food-btn" data-food="Burgers">🍔<span>Burgers</span></button>
+          <button type="button" class="food-btn" data-food="Pasta">🍝<span>Pasta</span></button>
+          <button type="button" class="food-btn" data-food="Tacos">🌮<span>Tacos</span></button>
+          <button type="button" class="food-btn" data-food="Ramen">🍜<span>Ramen</span></button>
+        </div>
+      </section>
+
+      <!-- Step 5: Final -->
+      <section class="card step hidden" id="step-final">
+        <div class="card__avatar-wrap">
+          <img src="assets/cat-flower.gif" alt="" class="card__image" width="200" height="200" />
+        </div>
+        <h1 class="card__title card__title--final" id="final-message">
+          glad you didn't say no. be ready by 6, I'm coming to get you 🚗
+        </h1>
+        <p class="card__ps">
+          پی‌نوشت: آدم‌های عادی پیام می‌دن. من یه وب‌سایت برات درست کردم.
+        </p>
+        <p class="card__detail hidden" id="final-detail"></p>
+        <div class="hearts-row" aria-hidden="true">💕 💕 💕 💕 💕</div>
+      </section>
+    </main>
+
+    <button type="button" class="btn btn--no" id="btn-no" aria-label="No">
+      نع... <span aria-hidden="true">😢</span>
+    </button>
+
+    <script src="js/main.js"></script>
+  </body>
+</html>
