@@ -1,125 +1,353 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>یک دیت مان نره? 💕</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050204" />
+    <title>یه دعوت‌نامه برای تو 🌹</title>
+    <meta
+      name="description"
+      content="گل‌های واقعی پژمرده می‌شن، ولی اینا نه... بازش کن، یه سوال ازت دارم."
+    />
+    <meta property="og:title" content="یه دعوت‌نامه برای تو 🌹" />
+    <meta
+      property="og:description"
+      content="گل‌های واقعی پژمرده می‌شن، ولی اینا نه... بازش کن، یه سوال ازت دارم."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://date.danialerfani.ir" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <canvas id="particles" aria-hidden="true"></canvas>
+    <!-- بوم انیمیشن سه‌بعدی دسته گل رز و گلبرگ‌های معلق -->
+    <canvas id="rose-canvas" aria-hidden="true"></canvas>
 
-    <main class="page">
-      <!-- Step 1: Ask -->
+    <!-- دکمه صدای افکت‌های ظریف -->
+    <button
+      type="button"
+      class="sound-toggle"
+      id="sound-toggle"
+      aria-label="تغییر وضعیت صدا"
+      title="صدای افکت‌ها"
+    >
+      <span id="sound-icon" aria-hidden="true">🔊</span>
+    </button>
+
+    <!-- مرحله ۰: اینترو دسته گل رز سه‌بعدی -->
+    <section class="intro-layer" id="step-intro" aria-label="معرفی">
+      <button type="button" class="intro-skip" id="intro-skip-btn">
+        رد کردن
+      </button>
+
+      <p class="intro-caption intro-caption--top" id="intro-opening"></p>
+
+      <div class="intro-bottom">
+        <p class="intro-caption intro-caption--bottom" id="intro-closing"></p>
+        <button type="button" class="btn btn--rose intro-enter" id="intro-enter-btn">
+          <span class="btn-label">یه چیزی می‌خوام ازت بپرسم...</span>
+          <span aria-hidden="true">✨</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- بدنه اصلی مراحل دعوت‌نامه -->
+    <main class="page hidden" id="main-app">
+      <!-- نشانگر پیشرفت مراحل -->
+      <nav class="stepper" id="stepper" aria-label="پیشرفت مراحل">
+        <span class="stepper__dot is-active" data-step="1"></span>
+        <span class="stepper__dot" data-step="2"></span>
+        <span class="stepper__dot" data-step="3"></span>
+        <span class="stepper__dot" data-step="4"></span>
+      </nav>
+
+      <!-- مرحله ۱: سوال اصلی -->
       <section class="card step" id="step-ask">
-        <div class="card__image-wrap">
+        <div class="media-halo">
           <img
             src="assets/cat.gif?v=2"
-            alt="Pishi"
-            class="card__image"
-            width="200"
-            height="200"
+            alt="پیشی منتظر جواب"
+            class="media-halo__img"
+            width="176"
+            height="176"
           />
         </div>
-        <h1 class="card__title">
-          <span class="card__petal" aria-hidden="true">🌸</span>
-          یک دیت مون نشه؟
-          <span class="card__petal" aria-hidden="true">🌸</span>
-        </h1>
-        <div class="card__actions">
-          <div class="btn-row" id="btn-row">
-            <button type="button" class="btn btn--yes" id="btn-yes" data-next="step-react">
-              آره <span aria-hidden="true">💕</span>
-            </button>
-            <span class="no-anchor" id="no-anchor" aria-hidden="true"></span>
-          </div>
+        <h1 class="card__title">یه دیتِ دونفره بریم؟ 🌹</h1>
+        <p class="card__subtitle" id="ask-subtitle">
+          قول می‌دم یکی از بهترین شب‌ها بشه.
+        </p>
+
+        <div class="ask-actions">
+          <button
+            type="button"
+            class="btn btn--rose btn--yes"
+            id="btn-yes"
+            data-next="step-react"
+          >
+            آره، حتماً 💕
+          </button>
+          <span class="no-anchor" id="no-anchor" aria-hidden="true"></span>
         </div>
       </section>
 
-      <!-- Step 2: Reaction -->
+      <!-- مرحله ۲: واکنش ذوق‌زده -->
       <section class="card step hidden" id="step-react">
-        <div class="card__icon-wrap card__icon-wrap--square">
-          <img src="assets/happy-cat.gif"
-            alt="Pishi"
-            class="card__image"
-            width="200"
-            height="200" 
+        <div class="media-halo media-halo--glow">
+          <img
+            src="assets/happy-cat.gif"
+            alt="پیشی خوشحال"
+            class="media-halo__img"
+            width="176"
+            height="176"
           />
         </div>
-        <h1 class="card__title card__title--lg">صبر کن ببینم، تو واقعاً گفتی بله؟؟ 😭</h1>
-        <p class="card__subtitle">من آمادگی نه شنیدن رو داشتم! 😂</p>
-        <button type="button" class="btn btn--soft" data-next="step-schedule">
-          خوب، خوب...! →
+        <h1 class="card__title">صبر کن ببینم... واقعاً گفتی آره؟! 😭✨</h1>
+        <p class="card__subtitle">
+          من کل هفته داشتم خودمو برای «نه» شنیدن آماده می‌کردم! 😂
+        </p>
+        <button
+          type="button"
+          class="btn btn--rose btn--full"
+          data-next="step-schedule"
+        >
+          بریم برنامه‌شو بچینیم ←
         </button>
       </section>
 
-      <!-- Step 3: Schedule -->
+      <!-- مرحله ۳: تقویم شمسی اختصاصی + انتخاب ساعت -->
       <section class="card step hidden" id="step-schedule">
-        <div class="step__header-icons" aria-hidden="true">📅 🐾</div>
-        <h1 class="card__title card__title--lg">خوب، چه روزی خالیی؟</h1>
-        <form class="form" id="schedule-form">
-          <label class="form__label" for="date-pick">تاریخ رو انتخاب کن:</label>
-          <input type="date" id="date-pick" class="form__input" required />
+        <h1 class="card__title">کی وقتت آزاده؟ 📅</h1>
+        <p class="card__subtitle">روز و ساعتی که راحت‌تری رو انتخاب کن</p>
 
-          <label class="form__label" for="time-pick">رمان چی؟ ⏰</label>
-          <select id="time-pick" class="form__input form__select" required>
-            <option value="" disabled selected>Select a time...</option>
-            <option value="1:00 PM">1:00 PM</option>
-            <option value="2:00 PM">2:00 PM</option>
-            <option value="3:00 PM">3:00 PM</option>
-            <option value="4:00 PM">4:00 PM</option>
-            <option value="5:00 PM">5:00 PM</option>
-            <option value="6:00 PM">6:00 PM</option>
-            <option value="7:00 PM">7:00 PM</option>
-            <option value="8:00 PM">8:00 PM</option>
-            <option value="9:00 PM">9:00 PM</option>
-            <option value="10:00 PM">10:00 PM</option>
-            <option value="11:00 PM">11:00 PM</option>
-            <option value="12:00 PM">12:00 PM</option>
-          </select>
-          <button type="submit" class="btn btn--yes btn--full">set the date! 💌</button>
-        </form>
+        <!-- انتخاب سریع روزهای نزدیک -->
+        <div class="quick-days" id="quick-days" role="group" aria-label="انتخاب سریع تاریخ"></div>
+
+        <!-- تقویم شمسی -->
+        <div class="jalali-cal" id="jalali-cal">
+          <div class="jalali-cal__header">
+            <button
+              type="button"
+              class="cal-nav-btn"
+              id="cal-prev"
+              aria-label="ماه قبل"
+            >
+              ‹
+            </button>
+            <div class="jalali-cal__title" id="cal-title"></div>
+            <button
+              type="button"
+              class="cal-nav-btn"
+              id="cal-next"
+              aria-label="ماه بعد"
+            >
+              ›
+            </button>
+          </div>
+          <div class="jalali-cal__weekdays" id="cal-weekdays"></div>
+          <div class="jalali-cal__days" id="cal-days"></div>
+        </div>
+
+        <p class="selected-date-pill hidden" id="selected-date-preview"></p>
+
+        <!-- انتخاب ساعت -->
+        <div class="section-block">
+          <label class="field-label">ساعتش چند باشه؟ ⏰</label>
+          <div class="pill-grid pill-grid--time" id="time-grid">
+            <button type="button" class="choice-pill" data-time="۱۶:۰۰">۱۶:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۱۷:۰۰">۱۷:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۱۸:۰۰">۱۸:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۱۹:۰۰">۱۹:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۲۰:۰۰">۲۰:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۲۱:۰۰">۲۱:۰۰</button>
+            <button type="button" class="choice-pill" data-time="۲۲:۰۰">۲۲:۰۰</button>
+            <button type="button" class="choice-pill" data-time="هر ساعتی تو بگی">
+              تو بگو ✨
+            </button>
+          </div>
+        </div>
+
+        <p class="form-error hidden" id="schedule-error" role="alert"></p>
+
+        <button
+          type="button"
+          class="btn btn--rose btn--full"
+          id="schedule-next-btn"
+        >
+          ادامه، بریم سراغ حال‌وهواش ✨
+        </button>
       </section>
 
-      <!-- Step 4: Food -->
-      <section class="card step hidden" id="step-food">
-        <h1 class="card__title card__title--lg">چی توی حالت هست? 🍜✨</h1>
-        <div class="food-grid" id="food-grid">
-          <button type="button" class="food-btn" data-food="Pizza">🍕<span>Pizza</span></button>
-          <button type="button" class="food-btn" data-food="Sushi">🍣<span>Sushi</span></button>
-          <button type="button" class="food-btn" data-food="Burgers">🍔<span>Burgers</span></button>
-          <button type="button" class="food-btn" data-food="Pasta">🍝<span>Pasta</span></button>
-          <button type="button" class="food-btn" data-food="Tacos">🌮<span>Tacos</span></button>
-          <button type="button" class="food-btn" data-food="Ramen">🍜<span>Ramen</span></button>
+      <!-- مرحله ۴: حال‌وهوای قرار، غذا و یادداشت -->
+      <section class="card step hidden" id="step-preferences">
+        <h1 class="card__title">حال‌وهوای دیت چطوری باشه؟ ✨</h1>
+
+        <div class="section-block">
+          <label class="field-label">برنامه پیشنهادی تو:</label>
+          <div class="pill-grid pill-grid--vibe" id="vibe-grid">
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="کافه‌گردی دنج ☕">
+              <span class="choice-pill__emoji">☕</span>
+              <span>کافه‌گردی دنج</span>
+            </button>
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="شام رمانتیک 🍽️">
+              <span class="choice-pill__emoji">🍽️</span>
+              <span>شام رمانتیک</span>
+            </button>
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="شب‌گردی و موزیک 🚗">
+              <span class="choice-pill__emoji">🚗</span>
+              <span>شب‌گردی و موزیک</span>
+            </button>
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="سینما و فیلم 🎬">
+              <span class="choice-pill__emoji">🎬</span>
+              <span>سینما و فیلم</span>
+            </button>
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="پیاده‌روی و بستنی 🍦">
+              <span class="choice-pill__emoji">🍦</span>
+              <span>پیاده‌روی و بستنی</span>
+            </button>
+            <button type="button" class="choice-pill choice-pill--tall" data-vibe="سورپرایز تو 🎁">
+              <span class="choice-pill__emoji">🎁</span>
+              <span>سورپرایز تو</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <label class="field-label">چی بیشتر هوس کردی؟ 🍕</label>
+          <div class="pill-grid pill-grid--food" id="food-grid">
+            <button type="button" class="choice-pill" data-food="پیتزا 🍕">🍕 پیتزا</button>
+            <button type="button" class="choice-pill" data-food="برگر 🍔">🍔 برگر</button>
+            <button type="button" class="choice-pill" data-food="پاستا 🍝">🍝 پاستا</button>
+            <button type="button" class="choice-pill" data-food="سوشی 🍣">🍣 سوشی</button>
+            <button type="button" class="choice-pill" data-food="غذای ایرانی 🥙">🥙 ایرانی</button>
+            <button type="button" class="choice-pill" data-food="کافه و کیک 🍰">🍰 کافه و کیک</button>
+            <button type="button" class="choice-pill choice-pill--wide" data-food="سورپرایزم کن! ✨">
+              ✨ هر چی خودت دوست داری، سورپرایزم کن!
+            </button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <label class="field-label" for="note-input">
+            یه یادداشت یا آهنگ پیشنهادی (اختیاری) 💌
+          </label>
+          <textarea
+            id="note-input"
+            class="note-input"
+            rows="2"
+            maxlength="240"
+            placeholder="مثلاً جای خاصی که دوست داری یا یه نکته کوچیک..."
+          ></textarea>
+        </div>
+
+        <p class="form-error hidden" id="pref-error" role="alert"></p>
+
+        <div class="btn-pair">
+          <button
+            type="button"
+            class="btn btn--ghost"
+            data-next="step-schedule"
+          >
+            برگشت
+          </button>
+          <button
+            type="button"
+            class="btn btn--rose btn--grow"
+            id="submit-date-btn"
+          >
+            ثبت قرارمون 💌
+          </button>
         </div>
       </section>
 
-      <!-- Step 5: Final -->
-      <section class="card step hidden" id="step-final">
-        <div class="card__avatar-wrap">
-          <img src="assets/cat-flower.gif" alt="" class="card__image" width="200" height="200" />
+      <!-- مرحله ۵: کارت بلیط قرار نهایی -->
+      <section class="card card--ticket step hidden" id="step-final">
+        <div class="ticket-badge" id="notify-badge">
+          <span class="ticket-badge__dot"></span>
+          <span id="notify-badge-text">قرارمون ثبت شد ✓</span>
         </div>
-        <h1 class="card__title card__title--final" id="final-message">
-          glad you didn't say no. be ready by 6, I'm coming to get you 🚗
+
+        <div class="media-halo media-halo--sm">
+          <img
+            src="assets/cat-flower.gif"
+            alt="پیشی با گل"
+            class="media-halo__img"
+            width="136"
+            height="136"
+          />
+        </div>
+
+        <h1 class="card__title card__title--final" id="final-headline">
+          خوشحالم که نه نگفتی 🌹
         </h1>
-        <p class="card__ps">
-          پی‌نوشت: آدم‌های عادی پیام می‌دن. من یه وب‌سایت برات درست کردم.
+        <p class="card__subtitle card__subtitle--tight" id="final-subline">
+          آماده باش، خودم میام دنبالت 🚗✨
         </p>
-        <p class="card__detail hidden" id="final-detail"></p>
-        <div class="hearts-row" aria-hidden="true">💕 💕 💕 💕 💕</div>
+
+        <div class="ticket-divider" aria-hidden="true">
+          <span class="ticket-notch ticket-notch--right"></span>
+          <span class="ticket-dash"></span>
+          <span class="ticket-notch ticket-notch--left"></span>
+        </div>
+
+        <dl class="ticket-details" id="ticket-details">
+          <div class="ticket-row">
+            <dt>تاریخ</dt>
+            <dd id="ticket-date">—</dd>
+          </div>
+          <div class="ticket-row">
+            <dt>ساعت</dt>
+            <dd id="ticket-time">—</dd>
+          </div>
+          <div class="ticket-row">
+            <dt>حال‌وهوا</dt>
+            <dd id="ticket-vibe">—</dd>
+          </div>
+          <div class="ticket-row">
+            <dt>خوراکی</dt>
+            <dd id="ticket-food">—</dd>
+          </div>
+          <div class="ticket-row hidden" id="ticket-note-row">
+            <dt>یادداشت</dt>
+            <dd id="ticket-note">—</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          class="btn btn--rose btn--full"
+          id="save-ticket-btn"
+        >
+          ذخیره کارت بلیط قرار 📸
+        </button>
+
+        <p class="card__ps" id="final-ps">
+          پی‌نوشت: آدم‌های عادی پیام می‌دن؛ من برات یه وب‌سایت ساختم.
+        </p>
       </section>
     </main>
 
-    <button type="button" class="btn btn--no" id="btn-no" aria-label="No">
-      نع... <span aria-hidden="true">😢</span>
+    <!-- دکمه فراری «نه» -->
+    <button
+      type="button"
+      class="btn btn--no is-offscreen"
+      id="btn-no"
+      aria-label="نه"
+    >
+      نه... 😢
     </button>
 
+    <script src="js/config.js"></script>
+    <script src="js/jalali.js"></script>
+    <script src="js/rose-intro.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

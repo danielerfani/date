@@ -1,28 +1,46 @@
-# Will you go on a date with me? 💕
+# دعوت‌نامه دیت تعاملی 🌹 (`date.danialerfani.ir`)
 
-A cute, kawaii-style web page to ask someone out — inspired by soft pink sakura vibes and a fluffy cat.
+نسخه کاملاً بازطراحی‌شده، فارسی (راست‌به‌چپ) و بهینه‌شده برای موبایل.
 
-## Features
+## ویژگی‌ها
 
-- Floating sakura petals, hearts, and tiny paw prints in the background
-- Central card with your cat photo and the big question
-- **YES** — shows a happy success screen with extra particle burst
-- **no...** — runs away when the cursor gets close (classic dodge button)
+- **انیمیشن اول (دسته گل رز سه‌بعدی ASCII/نئونی):** شکوفا شدن تک‌رز درخشان، زوم‌بک به دسته گل پیچیده‌شده با پاپیون و تگ «برای تو»، شکوفایی ۶ رز دیگر و متن تایپی «گل‌های واقعی پژمرده می‌شن، ولی اینا نه...»
+- **تم شبانه رمانتیک و لوکس:** مشکی مخملی و صورتی رزگلد، هماهنگ از ثانیه اول تا بلیط نهایی
+- **دکمه فراری «نه» هوشمند برای موبایل و دسکتاپ:** روی گوشی با هر لمس به جای امن جدیدی می‌پرد، متن‌های بامزه نمایش می‌دهد و دکمه «آره» را بزرگ‌تر می‌کند (تعداد تلاش‌ها هم به تلگرام ارسال می‌شود!)
+- **تقویم شمسی (جلالی) اختصاصی با اعداد فارسی:** بدون وابستگی خارجی، همراه با دکمه‌های انتخاب سریع («فردا»، «پنج‌شنبه»، «جمعه») و انتخاب ساعت به‌صورت دکمه‌ای
+- **انتخاب حال‌وهوای قرار، خوراکی و یادداشت دلخواه**
+- **کارت بلیط قرار قابل ذخیره (PNG):** مخاطب می‌تواند کارت نهایی قرار را به صورت عکس ذخیره کند
+- **ارسال خودکار نتیجه به تلگرام (بدون نیاز به فیلترشکن برای مخاطب):** از طریق Cloudflare Worker
 
-## Run locally
+---
 
-Open `index.html` in your browser, or use a simple local server:
+## راه‌اندازی ارسال خودکار به ربات تلگرام (در ۲ دقیقه)
+
+برای اینکه وقتی مخاطب قرار را ثبت کرد، نتیجه (تاریخ شمسی، ساعت، حال‌وهوا، خوراکی، یادداشت و تعداد تلاش برای زدن «نه») بلافاصله در تلگرام برایت بیاید:
+
+### ۱. ساخت ربات تلگرام
+1. در تلگرام به `@BotFather` پیام بده و `/newbot` را بزن تا **BOT_TOKEN** بگیری.
+2. به ربات جدیدت یک پیام `/start` بفرست.
+3. از `@userinfobot` عدد **CHAT_ID** خودت را بردار.
+
+### ۲. دیپلوی Cloudflare Worker
+در پوشه `cloudflare-worker`:
 
 ```bash
-npx serve .
+cd cloudflare-worker
+npx wrangler login
+npx wrangler secret put BOT_TOKEN
+npx wrangler secret put CHAT_ID
+npx wrangler deploy
 ```
 
-Then visit the URL shown in the terminal (usually `http://localhost:3000`).
+> یا می‌توانی همین کد `cloudflare-worker/worker.js` را مستقیماً از پنل وب Cloudflare Workers (بخش Workers & Pages → Create Worker) کپی کنی و در Settings → Variables and Secrets دو مقدار `BOT_TOKEN` و `CHAT_ID` را وارد کنی.
 
-## Customize
+### ۳. اتصال آدرس Worker به سایت
+آدرس Worker ساخته‌شده (مثلاً `https://date-telegram-notify.yourname.workers.dev`) را در فایل `js/config.js` در مقدار `WORKER_URL` قرار بده و روی GitHub پوش کن.
 
-- Replace `assets/cat.png` with your own photo
-- Edit the question or success message in `index.html`
-- Tweak colors in `css/style.css` (`:root` variables)
+```js
+WORKER_URL: "https://date-telegram-notify.yourname.workers.dev",
+```
 
-Good luck! 🌸
+تمام! از این لحظه هر بار مخاطب در `date.danialerfani.ir` قرار را ثبت کند، حتی بدون فیلترشکن، پیام کاملش مستقیم به تلگرام تو ارسال می‌شود.
