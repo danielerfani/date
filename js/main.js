@@ -1,32 +1,33 @@
 (function () {
   const J = window.Jalali;
+  const Music = window.RomanticMusic;
   const CONFIG = window.DATE_CONFIG || {};
 
-  // ==================== وضعیت اپلیکیشن ====================
   const state = {
-    selectedDate: null, // { jy, jm, jd, fullText, gregorianIso }
+    selectedDate: null,
     time: "",
     vibe: "",
     food: "",
+    musicVibe: "",
     note: "",
     noAttempts: 0,
-    soundEnabled: true,
     notified: false,
   };
 
-  // ==================== المان‌ها ====================
+  // المان‌ها
   const introLayer = document.getElementById("step-intro");
   const introEnterBtn = document.getElementById("intro-enter-btn");
   const introSkipBtn = document.getElementById("intro-skip-btn");
   const mainApp = document.getElementById("main-app");
   const stepperDots = document.querySelectorAll(".stepper__dot");
+  const envelopeBtn = document.getElementById("envelope-btn");
   const stepAsk = document.getElementById("step-ask");
   const askSubtitle = document.getElementById("ask-subtitle");
   const btnYes = document.getElementById("btn-yes");
   const btnNo = document.getElementById("btn-no");
   const noAnchor = document.getElementById("no-anchor");
-  const soundToggle = document.getElementById("sound-toggle");
-  const soundIcon = document.getElementById("sound-icon");
+  const musicToggle = document.getElementById("music-toggle");
+  const musicLabel = document.getElementById("music-label");
 
   // تقویم و ساعت
   const quickDaysEl = document.getElementById("quick-days");
@@ -39,17 +40,19 @@
   const scheduleError = document.getElementById("schedule-error");
   const scheduleNextBtn = document.getElementById("schedule-next-btn");
 
-  // حال‌وهوا و غذا
+  // طراح شب
   const noteInput = document.getElementById("note-input");
   const prefError = document.getElementById("pref-error");
   const submitDateBtn = document.getElementById("submit-date-btn");
 
-  // کارت بلیط نهایی
+  // کارت VIP نهایی
   const notifyBadgeText = document.getElementById("notify-badge-text");
+  const countdownPill = document.getElementById("countdown-pill");
   const ticketDateEl = document.getElementById("ticket-date");
   const ticketTimeEl = document.getElementById("ticket-time");
   const ticketVibeEl = document.getElementById("ticket-vibe");
   const ticketFoodEl = document.getElementById("ticket-food");
+  const ticketMusicEl = document.getElementById("ticket-music");
   const ticketNoteRow = document.getElementById("ticket-note-row");
   const ticketNoteEl = document.getElementById("ticket-note");
   const finalSubline = document.getElementById("final-subline");
@@ -60,52 +63,42 @@
     finalPs.textContent = CONFIG.FINAL.psNote;
   }
 
-  // ==================== راه‌اندازی انیمیشن گل رز ====================
   const roseScene = window.RoseIntro ? window.RoseIntro.init() : null;
 
-  // ==================== افکت‌های صوتی لطیف (Web Audio API) ====================
-  let audioCtx = null;
-  function playTone(freq, duration = 0.12, type = "sine", volume = 0.06) {
-    if (!state.soundEnabled) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
+  // ==================== کنترل موسیقی رمانتیک ====================
+  function syncMusicUi() {
+    const active = Music && Music.isActive();
+    musicToggle.classList.toggle("is-playing", active);
+    musicLabel.textContent = active ? "موزیک روشن" : "پخش موزیک";
+  }
 
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        audioCtx.currentTime + duration
-      );
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {
-      // مرورگر اجازه صدا نداد
+  function startMusicSafely() {
+    if (Music && !Music.isActive()) {
+      Music.start();
+      syncMusicUi();
     }
   }
 
-  function playCelebrateChime() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-      setTimeout(() => playTone(f, 0.22, "triangle", 0.06), idx * 75);
-    });
-  }
-
-  soundToggle.addEventListener("click", () => {
-    state.soundEnabled = !state.soundEnabled;
-    soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
-    if (state.soundEnabled) playTone(587.33, 0.1, "sine", 0.05);
+  musicToggle.addEventListener("click", () => {
+    if (Music) {
+      Music.toggle();
+      syncMusicUi();
+    }
   });
 
-  // ==================== انتقال از اینترو به دعوت‌نامه ====================
+  // شروع خودکار موزیک آرام روی اولین لمس/کلیک کاربر در صفحه
+  document.addEventListener(
+    "pointerdown",
+    function unlockAudioOnce() {
+      startMusicSafely();
+    },
+    { once: true, passive: true }
+  );
+
+  // ==================== ورود از اینترو به پاکت نامه مخملی ====================
   function enterInvitation() {
-    playTone(659.25, 0.16, "triangle", 0.06);
+    startMusicSafely();
+    if (Music) Music.playSparkle(false);
     if (roseScene) roseScene.burstCenter();
 
     introLayer.classList.add("is-fading");
@@ -113,20 +106,36 @@
       introLayer.classList.add("hidden");
       if (roseScene) roseScene.setAmbientMode();
       mainApp.classList.remove("hidden");
-      showStep("step-ask");
+      showStep("step-envelope");
     }, 520);
   }
 
   introEnterBtn.addEventListener("click", enterInvitation);
   introSkipBtn.addEventListener("click", enterInvitation);
 
-  // ==================== مدیریت مراحل و نشانگر پیشرفت ====================
+  // ==================== باز کردن پاکت نامه مخملی با مهر موم ====================
+  let envelopeOpened = false;
+  envelopeBtn.addEventListener("click", () => {
+    if (envelopeOpened) return;
+    envelopeOpened = true;
+    startMusicSafely();
+    if (Music) Music.playSparkle(true);
+    if (roseScene) roseScene.burstCenter();
+
+    envelopeBtn.classList.add("is-opening");
+    setTimeout(() => {
+      showStep("step-ask");
+    }, 950);
+  });
+
+  // ==================== مدیریت مراحل ====================
   const STEP_INDEX = {
-    "step-ask": 1,
-    "step-react": 1,
-    "step-schedule": 2,
-    "step-preferences": 3,
-    "step-final": 4,
+    "step-envelope": 1,
+    "step-ask": 2,
+    "step-celebrate": 2,
+    "step-schedule": 3,
+    "step-preferences": 4,
+    "step-final": 5,
   };
 
   function updateStepper(stepId) {
@@ -166,34 +175,30 @@
   document.querySelectorAll("[data-next]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-next");
-      if (target === "step-react") {
-        playCelebrateChime();
+      if (target === "step-celebrate") {
+        if (Music) Music.playSparkle(true);
         if (roseScene) roseScene.burstCenter();
-      } else {
-        playTone(523.25, 0.1, "sine", 0.04);
+      } else if (Music) {
+        Music.playSparkle(false);
       }
       showStep(target);
     });
   });
 
-  // ==================== دکمه فراری «نه» (بهینه برای موبایل و دسکتاپ) ====================
+  // ==================== دکمه فراری «نه» ====================
   const NO_PLEAS = [
-    "نه... 😢",
+    "فعلاً نه 🙈",
     "مطمئنی؟ 🥺",
-    "یه بار دیگه فکر کن! 😅",
-    "دلت میاد واقعاً؟ 💔",
-    "اصلاً راه نداره! 🙈",
-    "بزن آره دیگه 😂",
+    "حیف این شب قشنگه! ✨",
+    "این دکمه کار نمی‌کنه 😂",
+    "بزن آره دیگه 🌹",
   ];
 
   const SUBTITLE_PLEAS = [
-    "قول می‌دم یکی از بهترین شب‌ها بشه.",
-    "واقعاً می‌خوای این شانسو از دست بدی؟ 🤨",
-    "دکمه «آره» خیلی قشنگ‌تره، امتحانش کن! ✨",
-    "این دکمه قرار نیست بذاره روش بزنی 😂",
+    "دور از شلوغی، فقط یه قرارِ دونفره و پر از حس خوب. پایه‌ای؟",
+    "واقعاً دلت میاد این شب قشنگ رو از دست بدی؟ 🥺",
+    "دکمه «آره، پایه‌ام» خیلی بهتره، امتحانش کن ✨",
   ];
-
-  let noPos = { x: 0, y: 0 };
 
   function isAskActive() {
     return !mainApp.classList.contains("hidden") && !stepAsk.classList.contains("hidden");
@@ -205,40 +210,28 @@
 
   function placeNoAtAnchor() {
     const r = noAnchor.getBoundingClientRect();
-    const bw = btnNo.offsetWidth || 104;
+    const bw = btnNo.offsetWidth || 112;
     const bh = btnNo.offsetHeight || 46;
     noAnchor.style.width = `${bw}px`;
-    noPos.x = r.left + (r.width - bw) / 2;
-    noPos.y = r.top + (r.height - bh) / 2;
-    btnNo.style.left = `${noPos.x}px`;
-    btnNo.style.top = `${noPos.y}px`;
+    btnNo.style.left = `${r.left + (r.width - bw) / 2}px`;
+    btnNo.style.top = `${r.top + (r.height - bh) / 2}px`;
   }
 
-  function dodgeNoButton(avoidX, avoidY, countAttempt) {
+  function dodgeNoButton(avoidX, avoidY) {
     if (!isAskActive()) return;
 
-    if (countAttempt) {
-      state.noAttempts += 1;
-      playTone(300 + Math.random() * 70, 0.08, "sine", 0.04);
+    state.noAttempts += 1;
+    btnNo.textContent = NO_PLEAS[Math.min(state.noAttempts, NO_PLEAS.length - 1)];
+    askSubtitle.textContent =
+      SUBTITLE_PLEAS[Math.min(Math.floor(state.noAttempts / 2), SUBTITLE_PLEAS.length - 1)];
 
-      const plea = NO_PLEAS[Math.min(state.noAttempts, NO_PLEAS.length - 1)];
-      btnNo.textContent = plea;
-
-      const subIdx = Math.min(
-        Math.floor(state.noAttempts / 2),
-        SUBTITLE_PLEAS.length - 1
-      );
-      askSubtitle.textContent = SUBTITLE_PLEAS[subIdx];
-
-      // بزرگ‌تر شدن دکمه آره و کوچک‌تر شدن دکمه نه
-      const yesScale = Math.min(1 + state.noAttempts * 0.045, 1.24);
-      const noScale = Math.max(1 - state.noAttempts * 0.035, 0.78);
-      btnYes.style.transform = `scale(${yesScale.toFixed(3)})`;
-      btnNo.style.transform = `scale(${noScale.toFixed(3)})`;
-    }
+    const yesScale = Math.min(1 + state.noAttempts * 0.045, 1.22);
+    const noScale = Math.max(1 - state.noAttempts * 0.035, 0.78);
+    btnYes.style.transform = `scale(${yesScale.toFixed(3)})`;
+    btnNo.style.transform = `scale(${noScale.toFixed(3)})`;
 
     const pad = 16;
-    const bw = btnNo.offsetWidth || 110;
+    const bw = btnNo.offsetWidth || 112;
     const bh = btnNo.offsetHeight || 46;
     const maxX = Math.max(pad, window.innerWidth - bw - pad);
     const maxY = Math.max(pad, window.innerHeight - bh - pad);
@@ -248,17 +241,14 @@
     let bestY = pad;
     let bestScore = -1;
 
-    // پیدا کردن بهترین مکان امن دور از انگشت/ماوس و بدون هم‌پوشانی با دکمه آره
     for (let i = 0; i < 24; i++) {
       const cx = pad + Math.random() * (maxX - pad);
       const cy = pad + Math.random() * (maxY - pad);
-
       const overlapsYes =
         cx < yesRect.right + 16 &&
         cx + bw > yesRect.left - 16 &&
         cy < yesRect.bottom + 16 &&
         cy + bh > yesRect.top - 16;
-
       if (overlapsYes) continue;
 
       const dist = Math.hypot(cx + bw / 2 - avoidX, cy + bh / 2 - avoidY);
@@ -269,45 +259,36 @@
       }
     }
 
-    noPos.x = bestX;
-    noPos.y = bestY;
-    btnNo.classList.add("is-fleeing");
-    btnNo.style.left = `${noPos.x}px`;
-    btnNo.style.top = `${noPos.y}px`;
+    btnNo.style.left = `${bestX}px`;
+    btnNo.style.top = `${bestY}px`;
   }
 
-  // دسکتاپ: فرار با نزدیک شدن ماوس
   let lastHoverDodge = 0;
   document.addEventListener("mousemove", (e) => {
     if (!isAskActive()) return;
     const now = Date.now();
     if (now - lastHoverDodge < 180) return;
     const r = btnNo.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    if (Math.hypot(e.clientX - cx, e.clientY - cy) < 88) {
+    if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 85) {
       lastHoverDodge = now;
-      dodgeNoButton(e.clientX, e.clientY, true);
+      dodgeNoButton(e.clientX, e.clientY);
     }
   });
 
-  // موبایل و کلیک: فرار فوری روی لمس
   btnNo.addEventListener(
     "pointerdown",
     (e) => {
       e.preventDefault();
-      dodgeNoButton(e.clientX, e.clientY, true);
+      dodgeNoButton(e.clientX, e.clientY);
     },
     { passive: false }
   );
 
   window.addEventListener("resize", () => {
-    if (isAskActive()) {
-      placeNoAtAnchor();
-    }
+    if (isAskActive()) placeNoAtAnchor();
   });
 
-  // ==================== تقویم شمسی تعاملی ====================
+  // ==================== تقویم شمسی ====================
   const todayDate = new Date();
   todayDate.setHours(12, 0, 0, 0);
   const tomorrowDate = new Date(todayDate);
@@ -315,7 +296,6 @@
 
   const todayJ = J.toJalali(todayDate);
   const tomorrowJ = J.toJalali(tomorrowDate);
-
   let viewYear = tomorrowJ.jy;
   let viewMonth = tomorrowJ.jm;
 
@@ -327,11 +307,6 @@
       span.textContent = label;
       calWeekdaysEl.appendChild(span);
     });
-  }
-
-  function isBeforeTomorrow(jy, jm, jd) {
-    const d = J.toGregorian(jy, jm, jd);
-    return d.getTime() < tomorrowDate.getTime();
   }
 
   function selectJalaliDate(jy, jm, jd) {
@@ -347,6 +322,7 @@
       key: J.toKey(jy, jm, jd),
       fullText: J.formatFull(jy, jm, jd),
       gregorianIso: iso,
+      gregorianDate: g,
     };
 
     viewYear = jy;
@@ -355,48 +331,41 @@
     selectedDatePreview.classList.remove("hidden");
     scheduleError.classList.add("hidden");
 
-    playTone(587.33, 0.08, "sine", 0.04);
     renderCalendar();
     updateQuickDayHighlight();
   }
 
   function renderCalendar() {
-    calTitleEl.textContent = `${J.MONTH_NAMES[viewMonth - 1]} ${J.toPersianDigits(
-      viewYear
-    )}`;
-
-    // جلوگیری از برگشت به ماه‌های گذشته
-    const isAtMinMonth =
-      viewYear < todayJ.jy ||
-      (viewYear === todayJ.jy && viewMonth <= todayJ.jm);
-    calPrevBtn.disabled = isAtMinMonth;
+    calTitleEl.textContent = `${J.MONTH_NAMES[viewMonth - 1]} ${J.toPersianDigits(viewYear)}`;
+    const isAtMin =
+      viewYear < todayJ.jy || (viewYear === todayJ.jy && viewMonth <= todayJ.jm);
+    calPrevBtn.disabled = isAtMin;
 
     calDaysEl.innerHTML = "";
-    const firstDayG = J.toGregorian(viewYear, viewMonth, 1);
-    const startOffset = J.getPersianWeekdayIndex(firstDayG);
-    const totalDays = J.monthLength(viewYear, viewMonth);
+    const firstG = J.toGregorian(viewYear, viewMonth, 1);
+    const offset = J.getPersianWeekdayIndex(firstG);
+    const total = J.monthLength(viewYear, viewMonth);
 
-    for (let i = 0; i < startOffset; i++) {
+    for (let i = 0; i < offset; i++) {
       const empty = document.createElement("span");
-      empty.className = "cal-day cal-day--empty";
+      empty.className = "cal-day";
       calDaysEl.appendChild(empty);
     }
 
-    for (let day = 1; day <= totalDays; day++) {
+    for (let day = 1; day <= total; day++) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cal-day";
       btn.textContent = J.toPersianDigits(day);
 
       const g = J.toGregorian(viewYear, viewMonth, day);
-      const weekdayIdx = J.getPersianWeekdayIndex(g);
-      const isToday =
-        viewYear === todayJ.jy && viewMonth === todayJ.jm && day === todayJ.jd;
+      const wIdx = J.getPersianWeekdayIndex(g);
+      const isToday = viewYear === todayJ.jy && viewMonth === todayJ.jm && day === todayJ.jd;
       const key = J.toKey(viewYear, viewMonth, day);
-      const disabled = isBeforeTomorrow(viewYear, viewMonth, day);
+      const disabled = g.getTime() < tomorrowDate.getTime();
 
       if (isToday) btn.classList.add("cal-day--today");
-      if (weekdayIdx === 6) btn.classList.add("cal-day--friday");
+      if (wIdx === 6) btn.classList.add("cal-day--friday");
       if (state.selectedDate && state.selectedDate.key === key) {
         btn.classList.add("cal-day--selected");
       }
@@ -405,29 +374,25 @@
       } else {
         btn.addEventListener("click", () => selectJalaliDate(viewYear, viewMonth, day));
       }
-
       calDaysEl.appendChild(btn);
     }
   }
 
-  function nextWeekdayDate(targetPersianIdx) {
+  function nextWeekdayDate(targetIdx) {
     const d = new Date(tomorrowDate);
     for (let i = 0; i < 7; i++) {
-      if (J.getPersianWeekdayIndex(d) === targetPersianIdx) return d;
+      if (J.getPersianWeekdayIndex(d) === targetIdx) return d;
       d.setDate(d.getDate() + 1);
     }
     return d;
   }
 
   function buildQuickDays() {
-    const thursdayG = nextWeekdayDate(5); // پنج‌شنبه
-    const fridayG = nextWeekdayDate(6); // جمعه
     const items = [
       { label: "فردا", j: tomorrowJ },
-      { label: "پنج‌شنبه", j: J.toJalali(thursdayG) },
-      { label: "جمعه", j: J.toJalali(fridayG) },
+      { label: "پنج‌شنبه", j: J.toJalali(nextWeekdayDate(5)) },
+      { label: "جمعه", j: J.toJalali(nextWeekdayDate(6)) },
     ];
-
     quickDaysEl.innerHTML = "";
     items.forEach(({ label, j }) => {
       const key = J.toKey(j.jy, j.jm, j.jd);
@@ -435,11 +400,7 @@
       btn.type = "button";
       btn.className = "quick-day-btn";
       btn.dataset.key = key;
-      btn.innerHTML = `<span>${label}</span><small>${J.formatShort(
-        j.jy,
-        j.jm,
-        j.jd
-      )}</small>`;
+      btn.innerHTML = `<span>${label}</span><small>${J.formatShort(j.jy, j.jm, j.jd)}</small>`;
       btn.addEventListener("click", () => selectJalaliDate(j.jy, j.jm, j.jd));
       quickDaysEl.appendChild(btn);
     });
@@ -447,8 +408,8 @@
 
   function updateQuickDayHighlight() {
     const activeKey = state.selectedDate ? state.selectedDate.key : "";
-    quickDaysEl.querySelectorAll(".quick-day-btn").forEach((btn) => {
-      btn.classList.toggle("is-selected", btn.dataset.key === activeKey);
+    quickDaysEl.querySelectorAll(".quick-day-btn").forEach((b) => {
+      b.classList.toggle("is-selected", b.dataset.key === activeKey);
     });
   }
 
@@ -475,34 +436,33 @@
   buildQuickDays();
   renderCalendar();
 
-  // ==================== انتخاب ساعت، حال‌وهوا و غذا ====================
+  // ==================== انتخاب‌ها ====================
   function bindSingleSelect(containerId, attr, onSelect) {
     const wrap = document.getElementById(containerId);
     if (!wrap) return;
     wrap.querySelectorAll(".choice-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
-        wrap
-          .querySelectorAll(".choice-pill")
-          .forEach((b) => b.classList.remove("is-selected"));
+        wrap.querySelectorAll(".choice-pill").forEach((b) => b.classList.remove("is-selected"));
         btn.classList.add("is-selected");
-        playTone(620, 0.08, "sine", 0.04);
         onSelect(btn.getAttribute(attr));
       });
     });
   }
 
-  bindSingleSelect("time-grid", "data-time", (val) => {
-    state.time = val;
+  bindSingleSelect("time-grid", "data-time", (v) => {
+    state.time = v;
     scheduleError.classList.add("hidden");
   });
-
-  bindSingleSelect("vibe-grid", "data-vibe", (val) => {
-    state.vibe = val;
+  bindSingleSelect("vibe-grid", "data-vibe", (v) => {
+    state.vibe = v;
     prefError.classList.add("hidden");
   });
-
-  bindSingleSelect("food-grid", "data-food", (val) => {
-    state.food = val;
+  bindSingleSelect("food-grid", "data-food", (v) => {
+    state.food = v;
+    prefError.classList.add("hidden");
+  });
+  bindSingleSelect("music-grid", "data-music", (v) => {
+    state.musicVibe = v;
     prefError.classList.add("hidden");
   });
 
@@ -517,16 +477,56 @@
       scheduleError.classList.remove("hidden");
       return;
     }
-    playTone(659.25, 0.1, "sine", 0.04);
+    if (Music) Music.playSparkle(false);
     showStep("step-preferences");
   });
 
-  // ==================== ثبت نهایی + ارسال خودکار به Cloudflare Worker -> تلگرام ====================
+  // ==================== شمارش معکوس تا قرار ====================
+  function renderCountdown() {
+    if (!state.selectedDate) return;
+    const now = new Date();
+    const target = new Date(state.selectedDate.gregorianDate);
+    // استخراج ساعت در صورت وجود اعداد فارسی
+    const enTime = state.time.replace(/[۰-۹]/g, (d) =>
+      String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    );
+    const match = enTime.match(/(\d{1,2}):(\d{2})/);
+    if (match) {
+      target.setHours(Number(match[1]), Number(match[2]), 0, 0);
+    } else {
+      target.setHours(19, 0, 0, 0);
+    }
+
+    const diffMs = target.getTime() - now.getTime();
+    if (diffMs <= 0) {
+      countdownPill.classList.add("hidden");
+      return;
+    }
+
+    const totalHours = Math.floor(diffMs / 3600000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+
+    if (days > 0) {
+      countdownPill.textContent = `⏳ فقط ${J.toPersianDigits(days)} روز و ${J.toPersianDigits(
+        hours
+      )} ساعت مونده تا قرارمون`;
+    } else {
+      countdownPill.textContent = `⏳ کمتر از ${J.toPersianDigits(
+        Math.max(1, hours)
+      )} ساعت مونده تا قرارمون!`;
+    }
+    countdownPill.classList.remove("hidden");
+  }
+
+  // ==================== ارسال خودکار نتیجه به تلگرام ====================
   async function sendResultToTelegram() {
     const workerUrl = (CONFIG.WORKER_URL || "").trim();
-    if (!workerUrl || state.notified) {
-      return { ok: false, skipped: true };
-    }
+    if (!workerUrl || state.notified) return { ok: false };
+
+    const noteParts = [];
+    if (state.musicVibe) noteParts.push(`موزیک راه: ${state.musicVibe}`);
+    if (state.note) noteParts.push(state.note);
 
     const payload = {
       jalaliDate: state.selectedDate ? state.selectedDate.fullText : "",
@@ -534,7 +534,7 @@
       time: state.time,
       vibe: state.vibe,
       food: state.food,
-      note: state.note,
+      note: noteParts.join(" | "),
       noAttempts: state.noAttempts,
       pageUrl: window.location.href,
       submittedAt: new Date().toISOString(),
@@ -558,23 +558,26 @@
 
   submitDateBtn.addEventListener("click", async () => {
     if (!state.vibe) {
-      prefError.textContent = "حال‌وهوای دیت رو انتخاب کن ✨";
+      prefError.textContent = "سناریوی قرار رو انتخاب کن ✨";
       prefError.classList.remove("hidden");
       return;
     }
     if (!state.food) {
-      prefError.textContent = "یه گزینه هم برای خوراکی انتخاب کن 🍕";
+      prefError.textContent = "طعم و خوراکی مورد علاقت رو هم انتخاب کن 🍕";
       prefError.classList.remove("hidden");
       return;
+    }
+    if (!state.musicVibe) {
+      state.musicVibe = "موزیک آروم و رمانتیک 🎵";
     }
 
     state.note = (noteInput.value || "").trim();
 
-    // پر کردن کارت بلیط
     ticketDateEl.textContent = state.selectedDate.fullText;
     ticketTimeEl.textContent = state.time;
     ticketVibeEl.textContent = state.vibe;
     ticketFoodEl.textContent = state.food;
+    ticketMusicEl.textContent = state.musicVibe;
 
     if (state.note) {
       ticketNoteEl.textContent = state.note;
@@ -583,126 +586,114 @@
       ticketNoteRow.classList.add("hidden");
     }
 
-    if (state.time === "هر ساعتی تو بگی") {
-      finalSubline.textContent = "آماده باش، هماهنگ می‌کنیم و میام دنبالت 🚗✨";
-    } else {
+    if (state.time.includes(":")) {
       finalSubline.textContent = `ساعت ${state.time} آماده باش، خودم میام دنبالت 🚗✨`;
+    } else {
+      finalSubline.textContent = "آماده باش، هماهنگ می‌کنیم و میام دنبالت 🚗✨";
     }
 
-    playCelebrateChime();
+    renderCountdown();
+    if (Music) Music.playSparkle(true);
     if (roseScene) roseScene.burstCenter();
     showStep("step-final");
 
-    // ارسال خودکار در پس‌زمینه به ربات تلگرام
-    notifyBadgeText.textContent = "در حال ثبت قرارمون...";
-    const result = await sendResultToTelegram();
-    if (result.ok) {
-      notifyBadgeText.textContent = "قرارمون ثبت و ارسال شد ✓";
-    } else {
-      notifyBadgeText.textContent = "قرارمون ثبت شد ✓";
-    }
+    notifyBadgeText.textContent = "در حال ثبت دعوت‌نامه...";
+    const res = await sendResultToTelegram();
+    notifyBadgeText.textContent = res.ok ? "قرارمون ثبت و ارسال شد ✓" : "کارت قرار صادر شد ✓";
   });
 
-  // ==================== تولید و ذخیره کارت بلیط قرار به صورت تصویر PNG ====================
+  // ==================== ذخیره کارت VIP به صورت تصویر PNG ====================
   function downloadTicketImage() {
     const c = document.createElement("canvas");
     c.width = 900;
-    c.height = 1180;
+    c.height = 1240;
     const g = c.getContext("2d");
 
-    // پس‌زمینه مخملی
-    const bg = g.createLinearGradient(0, 0, 900, 1180);
-    bg.addColorStop(0, "#190712");
-    bg.addColorStop(0.5, "#0b0308");
-    bg.addColorStop(1, "#1c0814");
+    const bg = g.createLinearGradient(0, 0, 900, 1240);
+    bg.addColorStop(0, "#1b0712");
+    bg.addColorStop(0.5, "#090206");
+    bg.addColorStop(1, "#1e0815");
     g.fillStyle = bg;
-    g.fillRect(0, 0, 900, 1180);
+    g.fillRect(0, 0, 900, 1240);
 
-    // هاله صورتی بالا
-    const glow = g.createRadialGradient(450, 260, 20, 450, 260, 380);
-    glow.addColorStop(0, "rgba(255, 71, 133, 0.34)");
+    const glow = g.createRadialGradient(450, 260, 20, 450, 260, 390);
+    glow.addColorStop(0, "rgba(255, 71, 133, 0.36)");
     glow.addColorStop(1, "rgba(255, 71, 133, 0)");
     g.fillStyle = glow;
-    g.fillRect(0, 0, 900, 1180);
+    g.fillRect(0, 0, 900, 1240);
 
-    // کادر بلیط
-    g.fillStyle = "rgba(28, 11, 21, 0.92)";
-    g.strokeStyle = "rgba(255, 130, 180, 0.42)";
+    g.fillStyle = "rgba(24, 9, 18, 0.94)";
+    g.strokeStyle = "rgba(245, 208, 169, 0.48)";
     g.lineWidth = 3;
     g.beginPath();
-    g.roundRect(70, 90, 760, 1000, 44);
+    g.roundRect(70, 85, 760, 1070, 44);
     g.fill();
     g.stroke();
 
-    // خط چین میانی بلیط
     g.save();
     g.setLineDash([14, 12]);
-    g.strokeStyle = "rgba(255, 150, 195, 0.35)";
+    g.strokeStyle = "rgba(245, 208, 169, 0.38)";
     g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(110, 440);
-    g.lineTo(790, 440);
+    g.moveTo(110, 420);
+    g.lineTo(790, 420);
     g.stroke();
     g.restore();
 
-    // بریدگی دایره‌ای دو طرف بلیط
-    g.fillStyle = "#0b0308";
+    g.fillStyle = "#090206";
     g.beginPath();
-    g.arc(70, 440, 26, 0, Math.PI * 2);
-    g.arc(830, 440, 26, 0, Math.PI * 2);
+    g.arc(70, 420, 26, 0, Math.PI * 2);
+    g.arc(830, 420, 26, 0, Math.PI * 2);
     g.fill();
 
-    // متن‌های فارسی روی کارت
     g.direction = "rtl";
     g.textAlign = "center";
 
-    g.fillStyle = "#ff85b3";
-    g.font = '700 30px "Vazirmatn", sans-serif';
-    g.fillText("🌹 بلیط رسمی قرار دونفره 🌹", 450, 190);
+    g.fillStyle = "#f5d0a9";
+    g.font = '700 28px "Vazirmatn", sans-serif';
+    g.fillText("🌹 کارت اختصاصی قرار دونفره 🌹", 450, 185);
 
     g.fillStyle = "#fdf0f5";
-    g.font = '800 50px "Vazirmatn", sans-serif';
-    g.fillText("خوشحالم که نه نگفتی!", 450, 285);
+    g.font = '800 52px "Vazirmatn", sans-serif';
+    g.fillText("قرارمون رسمی شد!", 450, 275);
 
-    g.fillStyle = "#c5a3b3";
-    g.font = '500 28px "Vazirmatn", sans-serif';
-    g.fillText("گل‌های واقعی پژمرده می‌شن، ولی این قرار نه...", 450, 355);
+    g.fillStyle = "#c8a6b6";
+    g.font = '500 26px "Vazirmatn", sans-serif';
+    g.fillText("گل‌های واقعی پژمرده می‌شن، ولی این شب نه...", 450, 345);
 
     const rows = [
       ["تاریخ", state.selectedDate ? state.selectedDate.fullText : "—"],
       ["ساعت", state.time || "—"],
-      ["حال‌وهوا", state.vibe || "—"],
+      ["سناریو", state.vibe || "—"],
       ["خوراکی", state.food || "—"],
+      ["موزیک راه", state.musicVibe || "—"],
     ];
-    if (state.note) {
-      rows.push(["یادداشت", state.note.slice(0, 42)]);
-    }
+    if (state.note) rows.push(["یادداشت", state.note.slice(0, 40)]);
 
-    let y = 540;
+    let y = 515;
     rows.forEach(([label, val]) => {
       g.textAlign = "right";
-      g.fillStyle = "#c5a3b3";
-      g.font = '600 30px "Vazirmatn", sans-serif';
+      g.fillStyle = "#c8a6b6";
+      g.font = '600 28px "Vazirmatn", sans-serif';
       g.fillText(label, 760, y);
 
       g.textAlign = "left";
       g.fillStyle = "#fdf0f5";
-      g.font = '700 32px "Vazirmatn", sans-serif';
+      g.font = '700 30px "Vazirmatn", sans-serif';
       g.fillText(val, 140, y);
-
-      y += 88;
+      y += 84;
     });
 
     g.textAlign = "center";
-    g.fillStyle = "rgba(255, 160, 200, 0.72)";
+    g.fillStyle = "rgba(245, 208, 169, 0.78)";
     g.font = '600 24px "Vazirmatn", sans-serif';
-    g.fillText("date.danialerfani.ir", 450, 1025);
+    g.fillText("date.danialerfani.ir", 450, 1095);
 
     const link = document.createElement("a");
-    link.download = "date-ticket.png";
+    link.download = "date-vip-pass.png";
     link.href = c.toDataURL("image/png");
     link.click();
-    playTone(783.99, 0.14, "triangle", 0.05);
+    if (Music) Music.playSparkle(true);
   }
 
   saveTicketBtn.addEventListener("click", downloadTicketImage);
