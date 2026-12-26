@@ -20,7 +20,6 @@
   const introSkipBtn = document.getElementById("intro-skip-btn");
   const mainApp = document.getElementById("main-app");
   const stepperDots = document.querySelectorAll(".stepper__dot");
-  const envelopeBtn = document.getElementById("envelope-btn");
   const stepAsk = document.getElementById("step-ask");
   const askSubtitle = document.getElementById("ask-subtitle");
   const btnYes = document.getElementById("btn-yes");
@@ -63,9 +62,9 @@
     finalPs.textContent = CONFIG.FINAL.psNote;
   }
 
-  const roseScene = window.RoseIntro ? window.RoseIntro.init() : null;
+  const roseScene = window.CombinedIntro ? window.CombinedIntro.init() : null;
 
-  // ==================== کنترل موسیقی رمانتیک ====================
+  // ==================== کنترل موسیقی رمانتیک (پخش خودکار پیش‌فرض) ====================
   function syncMusicUi() {
     const active = Music && Music.isActive();
     musicToggle.classList.toggle("is-playing", active);
@@ -73,8 +72,8 @@
   }
 
   function startMusicSafely() {
-    if (Music && !Music.isActive()) {
-      Music.start();
+    if (Music) {
+      Music.start(syncMusicUi);
       syncMusicUi();
     }
   }
@@ -86,16 +85,25 @@
     }
   });
 
-  // شروع خودکار موزیک آرام روی اولین لمس/کلیک کاربر در صفحه
-  document.addEventListener(
-    "pointerdown",
-    function unlockAudioOnce() {
-      startMusicSafely();
-    },
-    { once: true, passive: true }
-  );
+  // تلاش برای پخش خودکار بلافاصله پس از لود صفحه
+  startMusicSafely();
+  window.addEventListener("load", startMusicSafely);
 
-  // ==================== ورود از اینترو به پاکت نامه مخملی ====================
+  // اگر مرورگر موبایل پخش خودکار قبل از لمس را متوقف کند، روی اولین لمس/کلیک بلافاصله روشن می‌شود
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
+    document.addEventListener(
+      evt,
+      function unlockAudio() {
+        startMusicSafely();
+        if (Music && Music.isActive()) {
+          document.removeEventListener(evt, unlockAudio);
+        }
+      },
+      { passive: true }
+    );
+  });
+
+  // ==================== ورود از اینترو ترکیبی به دعوت‌نامه ====================
   function enterInvitation() {
     startMusicSafely();
     if (Music) Music.playSparkle(false);
@@ -106,36 +114,20 @@
       introLayer.classList.add("hidden");
       if (roseScene) roseScene.setAmbientMode();
       mainApp.classList.remove("hidden");
-      showStep("step-envelope");
+      showStep("step-ask");
     }, 520);
   }
 
   introEnterBtn.addEventListener("click", enterInvitation);
   introSkipBtn.addEventListener("click", enterInvitation);
 
-  // ==================== باز کردن پاکت نامه مخملی با مهر موم ====================
-  let envelopeOpened = false;
-  envelopeBtn.addEventListener("click", () => {
-    if (envelopeOpened) return;
-    envelopeOpened = true;
-    startMusicSafely();
-    if (Music) Music.playSparkle(true);
-    if (roseScene) roseScene.burstCenter();
-
-    envelopeBtn.classList.add("is-opening");
-    setTimeout(() => {
-      showStep("step-ask");
-    }, 950);
-  });
-
   // ==================== مدیریت مراحل ====================
   const STEP_INDEX = {
-    "step-envelope": 1,
-    "step-ask": 2,
-    "step-celebrate": 2,
-    "step-schedule": 3,
-    "step-preferences": 4,
-    "step-final": 5,
+    "step-ask": 1,
+    "step-celebrate": 1,
+    "step-schedule": 2,
+    "step-preferences": 3,
+    "step-final": 4,
   };
 
   function updateStepper(stepId) {
