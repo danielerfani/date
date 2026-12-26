@@ -119,18 +119,23 @@ window.RomanticMusic = (function () {
 
     const warmFilter = ctx.createBiquadFilter();
     warmFilter.type = "lowpass";
-    warmFilter.frequency.setValueAtTime(2300, ctx.currentTime);
+    warmFilter.frequency.setValueAtTime(2800, ctx.currentTime);
     warmFilter.Q.setValueAtTime(0.55, ctx.currentTime);
 
-    const reverb = createHallReverb(ctx, 3.0);
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+    compressor.ratio.setValueAtTime(3, ctx.currentTime);
+
+    const reverb = createHallReverb(ctx, 2.4);
     const wetGain = ctx.createGain();
-    wetGain.gain.setValueAtTime(0.48, ctx.currentTime);
+    wetGain.gain.setValueAtTime(0.42, ctx.currentTime);
 
     masterGain.connect(warmFilter);
-    warmFilter.connect(ctx.destination);
+    warmFilter.connect(compressor);
     warmFilter.connect(reverb);
     reverb.connect(wetGain);
-    wetGain.connect(ctx.destination);
+    wetGain.connect(compressor);
+    compressor.connect(ctx.destination);
     return true;
   }
 
@@ -173,8 +178,8 @@ window.RomanticMusic = (function () {
     if (!ctx || !masterGain) return;
     const padGain = ctx.createGain();
     padGain.gain.setValueAtTime(0.0001, startTime);
-    padGain.gain.linearRampToValueAtTime(0.052, startTime + 1.15);
-    padGain.gain.setValueAtTime(0.052, startTime + duration - 1.2);
+    padGain.gain.linearRampToValueAtTime(0.14, startTime + 1.0);
+    padGain.gain.setValueAtTime(0.14, startTime + duration - 1.1);
     padGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     const filter = ctx.createBiquadFilter();
@@ -205,10 +210,10 @@ window.RomanticMusic = (function () {
 
     playWarmPad(chord.pad, now, barDur + 0.35);
     chord.arp.forEach((freq, i) => {
-      playFeltNote(freq, now + i * stepSec, stepSec * 3.1, 0.09);
+      playFeltNote(freq, now + i * stepSec, stepSec * 3.1, 0.26);
     });
     chord.melody.forEach((m) => {
-      playFeltNote(m.note, now + m.step * stepSec, m.dur, 0.125);
+      playFeltNote(m.note, now + m.step * stepSec, m.dur, 0.36);
     });
 
     setTimeout(scheduleBar, barDur * 1000 - 120);
@@ -224,7 +229,7 @@ window.RomanticMusic = (function () {
         isMuted = false;
         masterGain.gain.cancelScheduledValues(ctx.currentTime);
         masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value, 0.0001), ctx.currentTime);
-        masterGain.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 2.2);
+        masterGain.gain.linearRampToValueAtTime(0.68, ctx.currentTime + 1.6);
         scheduleBar();
       } else if (isMuted) {
         setMuted(false);
@@ -250,7 +255,7 @@ window.RomanticMusic = (function () {
     isMuted = muted;
     if (!ctx || !masterGain) return;
     masterGain.gain.cancelScheduledValues(ctx.currentTime);
-    masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.22, ctx.currentTime, 0.25);
+    masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.68, ctx.currentTime, 0.2);
   }
 
   function toggle() {
@@ -271,7 +276,7 @@ window.RomanticMusic = (function () {
     const now = ctx.currentTime;
     const notes = high ? [N.C5, N.E5, N.G5, N.C5 * 2] : [N.E5, N.G5];
     notes.forEach((f, idx) => {
-      playFeltNote(f, now + idx * 0.075, 0.55, 0.095);
+      playFeltNote(f, now + idx * 0.075, 0.55, 0.24);
     });
   }
 

@@ -213,6 +213,7 @@ window.CombinedIntro = (function () {
       octx = out.getContext("2d");
     const g8 = makeCanvas(W / 8, VH / 8),
       g8c = g8.getContext("2d");
+    let lastRenderedStep = -1;
 
     function rgb(c, k) {
       return (
@@ -243,6 +244,11 @@ window.CombinedIntro = (function () {
     }
 
     function render(t) {
+      // محدودسازی هوشمند به ۲۴ فریم برای روانی کامل روی گوشی موبایل
+      const step = Math.floor(t * 24);
+      if (step === lastRenderedStep) return out;
+      lastRenderedStep = step;
+
       Lbuf.fill(0);
       Colbuf.fill(0);
       paperVis.fill(0);
@@ -420,7 +426,8 @@ window.CombinedIntro = (function () {
 
       octx.globalAlpha = 1;
       octx.globalCompositeOperation = "source-over";
-      octx.clearRect(0, 0, W, VH);
+      octx.fillStyle = "rgb(3,3,4)";
+      octx.fillRect(0, 0, W, VH);
       octx.globalCompositeOperation = "lighter";
       octx.drawImage(artCanvas, 0, Y0);
       octx.globalCompositeOperation = "source-over";
@@ -484,13 +491,13 @@ window.CombinedIntro = (function () {
      پرده ۲: دسته گل سه‌بعدی موزایکی + پروانه آبی درخشان (از index.html)
   ========================================================================= */
   function createBouquetEngine(isMobile) {
-    const D = isMobile ? 0.36 : 0.52;
+    const D = isMobile ? 0.24 : 0.48;
     const W = 1080,
       H = 1920,
       CELL = 6,
       GW = W / CELL,
       GH = H / CELL,
-      PX = 5;
+      PX = isMobile ? 3 : 5;
     const DURATION = 16.5;
     const rnd = mulberry32(11);
 
@@ -1145,7 +1152,7 @@ window.CombinedIntro = (function () {
 
       const OW = GW * PX,
         buf32 = new Uint32Array(img.data.buffer);
-      buf32.fill(0x00000000);
+      buf32.fill(0xff000000);
       for (let gy = 0; gy < GH; gy++) {
         for (let gx = 0; gx < GW; gx++) {
           const idx = gy * GW + gx;
@@ -1166,11 +1173,12 @@ window.CombinedIntro = (function () {
       }
 
       ctx.putImageData(img, 0, 0);
+      sctx.clearRect(0, 0, small.width, small.height);
       sctx.imageSmoothingEnabled = true;
       sctx.drawImage(cv, 0, 0, small.width, small.height);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.44;
+      ctx.globalAlpha = 0.42;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(small, 0, 0, cv.width, cv.height);
       ctx.restore();
@@ -1437,34 +1445,32 @@ window.CombinedIntro = (function () {
       }
     }
 
+    let lastFrameMs = 0;
+
     function loop(now) {
+      requestAnimationFrame(loop);
+
+      // روی گوشی نرخ فریم ۳۰fps بسیار نرم و بدون داغ شدن یا لگ اجرا می‌شود
+      const minDelta = isMobile ? 32 : 16;
+      if (now - lastFrameMs < minDelta) return;
+      lastFrameMs = now;
+
       const t = (now - startTime) / 1000;
 
       if (mode === "intro") {
-        // پس‌زمینه تمام‌صفحه بدون هیچ نوار سیاهی در چپ و راست دسکتاپ!
-        drawFullCosmicBackdrop(t, t > 9.5);
+        ctx.fillStyle = "#030304";
+        ctx.fillRect(0, 0, width, height);
 
-        // پرده ۱: پاکت نامه و نامه فارسی با ترکیب lighter تا حاشیه سیاه کاملاً محو شود
-        if (t < 10.4) {
-          const envAlpha = 1 - sstep(8.7, 10.2, t);
-          if (envAlpha > 0.01) {
-            const envCanvas = envEngine.render(t);
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            drawFitted(envCanvas, envAlpha);
-            ctx.restore();
-          }
-        }
-
-        // پرده ۲: دسته گل سه‌بعدی موزایکی + پروانه آبی با ترکیب lighter برای حل شدن کامل در آسمان پرستاره تمام‌صفحه
-        if (t >= 8.1) {
-          const bt = t - 8.1;
-          const bqAlpha = sstep(0, 1.3, bt);
+        // پرده ۱ و ۲ به‌صورت کاملاً جداگانه اجرا می‌شوند تا هرگز هم‌زمان CPU گوشی را درگیر نکنند
+        if (t < 8.8) {
+          const envAlpha = 1 - sstep(8.1, 8.8, t);
+          const envCanvas = envEngine.render(t);
+          drawFitted(envCanvas, envAlpha);
+        } else {
+          const bt = t - 8.8;
+          const bqAlpha = sstep(0, 0.85, bt);
           const bqCanvas = bqEngine.render(bt);
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
           drawFitted(bqCanvas, bqAlpha);
-          ctx.restore();
         }
 
         updateCaptions(t);
@@ -1473,7 +1479,6 @@ window.CombinedIntro = (function () {
       }
 
       drawSparkles();
-      requestAnimationFrame(loop);
     }
 
     window.addEventListener("resize", resize);
