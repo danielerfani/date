@@ -420,8 +420,7 @@ window.CombinedIntro = (function () {
 
       octx.globalAlpha = 1;
       octx.globalCompositeOperation = "source-over";
-      octx.fillStyle = "rgb(3,3,4)";
-      octx.fillRect(0, 0, W, VH);
+      octx.clearRect(0, 0, W, VH);
       octx.globalCompositeOperation = "lighter";
       octx.drawImage(artCanvas, 0, Y0);
       octx.globalCompositeOperation = "source-over";
@@ -1146,7 +1145,7 @@ window.CombinedIntro = (function () {
 
       const OW = GW * PX,
         buf32 = new Uint32Array(img.data.buffer);
-      buf32.fill(0xff000000);
+      buf32.fill(0x00000000);
       for (let gy = 0; gy < GH; gy++) {
         for (let gx = 0; gx < GW; gx++) {
           const idx = gy * GW + gx;
@@ -1219,20 +1218,110 @@ window.CombinedIntro = (function () {
     let openingTyped = "";
     let closingTyped = "";
 
-    // گلبرگ‌ها و جرقه‌های پس‌زمینه برای مراحل بعد از اینترو
-    const petals = Array.from({ length: isMobile ? 22 : 34 }, () => ({
+    // ستاره‌ها، غبار طلایی و گلبرگ‌های تمام‌صفحه (هم در دسکتاپ عریض و هم در موبایل کل صفحه را پر می‌کنند)
+    const bgStars = Array.from({ length: isMobile ? 95 : 190 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.6,
+      ph: Math.random() * TAU,
+      sp: 0.7 + Math.random() * 2.2,
+      op: 0.22 + Math.random() * 0.58,
+      tint: Math.random() > 0.35 ? "#fff6fa" : "#ffd9a8",
+    }));
+
+    const bgDust = Array.from({ length: isMobile ? 28 : 56 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vy: 0.00018 + Math.random() * 0.00036,
+      ph: Math.random() * TAU,
+      r: 1.4 + Math.random() * 2.6,
+      op: 0.16 + Math.random() * 0.38,
+      gold: Math.random() > 0.45,
+    }));
+
+    const petals = Array.from({ length: isMobile ? 22 : 38 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.4,
-      vy: 0.35 + Math.random() * 0.55,
-      size: 5 + Math.random() * 7,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: 0.32 + Math.random() * 0.58,
+      size: 5 + Math.random() * 8,
       rot: Math.random() * TAU,
-      vrot: (Math.random() - 0.5) * 0.02,
+      vrot: (Math.random() - 0.5) * 0.022,
       sway: Math.random() * TAU,
-      op: 0.25 + Math.random() * 0.45,
-      hue: 332 + Math.random() * 20,
+      op: 0.26 + Math.random() * 0.48,
+      hue: 332 + Math.random() * 22,
     }));
     const sparkles = [];
+
+    function drawFullCosmicBackdrop(t, includePetals) {
+      // پس‌زمینه مخملی گرم تمام‌صفحه با تنفس نوری رزگلد
+      const grad = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.44,
+        10,
+        width * 0.5,
+        height * 0.48,
+        Math.max(width, height) * 0.78
+      );
+      const breathe = 0.5 + 0.5 * Math.sin(t * 0.65);
+      grad.addColorStop(0, `rgba(92, 16, 52, ${(0.24 + breathe * 0.08).toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(28, 7, 19, ${(0.72 + breathe * 0.06).toFixed(3)})`);
+      grad.addColorStop(1, "#040204");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // ستاره‌های چشمک‌زن در کل عرض صفحه (از چپ تا راست دسکتاپ)
+      for (const s of bgStars) {
+        const a = s.op * (0.45 + 0.55 * Math.sin(t * s.sp + s.ph));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.r, 0, TAU);
+        ctx.fill();
+      }
+
+      // ذرات طلایی و صورتی شناور در کل صفحه
+      for (const d of bgDust) {
+        d.y -= d.vy;
+        if (d.y < -0.04) {
+          d.y = 1.04;
+          d.x = Math.random();
+        }
+        const px = d.x * width + Math.sin(t * 0.8 + d.ph) * 24;
+        const py = d.y * height;
+        ctx.globalAlpha = d.op * (0.55 + 0.45 * Math.sin(t * 1.4 + d.ph));
+        ctx.fillStyle = d.gold ? "#ffcf86" : "#ff82b4";
+        ctx.beginPath();
+        ctx.arc(px, py, d.r, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (includePetals) {
+        for (const p of petals) {
+          p.y += p.vy;
+          p.x += p.vx + Math.sin(t * 0.9 + p.sway) * 0.26;
+          p.rot += p.vrot;
+          if (p.y > height + 30) {
+            p.y = -20;
+            p.x = Math.random() * width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.op;
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 1.35);
+          g.addColorStop(0, `hsla(${p.hue}, 95%, 74%, 0.95)`);
+          g.addColorStop(0.6, `hsla(${p.hue}, 85%, 56%, 0.65)`);
+          g.addColorStop(1, `hsla(${p.hue}, 80%, 40%, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.55, p.size, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
 
     function resize() {
       width = window.innerWidth;
@@ -1280,29 +1369,7 @@ window.CombinedIntro = (function () {
     }
 
     function drawAmbient(t) {
-      ctx.clearRect(0, 0, width, height);
-      for (const p of petals) {
-        p.y += p.vy;
-        p.x += p.vx + Math.sin(t * 0.9 + p.sway) * 0.22;
-        p.rot += p.vrot;
-        if (p.y > height + 30) {
-          p.y = -20;
-          p.x = Math.random() * width;
-        }
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = p.op;
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 1.3);
-        g.addColorStop(0, `hsla(${p.hue}, 95%, 74%, 0.95)`);
-        g.addColorStop(0.6, `hsla(${p.hue}, 85%, 56%, 0.65)`);
-        g.addColorStop(1, `hsla(${p.hue}, 80%, 40%, 0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * 0.55, p.size, 0, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
+      drawFullCosmicBackdrop(t, true);
     }
 
     function drawSparkles() {
@@ -1374,25 +1441,28 @@ window.CombinedIntro = (function () {
       const t = (now - startTime) / 1000;
 
       if (mode === "intro") {
-        ctx.fillStyle = "#030304";
-        ctx.fillRect(0, 0, width, height);
+        // پس‌زمینه تمام‌صفحه بدون هیچ نوار سیاهی در چپ و راست دسکتاپ!
+        drawFullCosmicBackdrop(t, t > 9.5);
 
-        // پرده ۱: پاکت نامه و نامه فارسی (۰ تا ۱۰.۲ ثانیه با محو نرم در ۸.۶ تا ۱۰.۲)
+        // پرده ۱: پاکت نامه و نامه فارسی با ترکیب lighter تا حاشیه سیاه کاملاً محو شود
         if (t < 10.4) {
           const envAlpha = 1 - sstep(8.7, 10.2, t);
           if (envAlpha > 0.01) {
             const envCanvas = envEngine.render(t);
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
             drawFitted(envCanvas, envAlpha);
+            ctx.restore();
           }
         }
 
-        // پرده ۲: دسته گل سه‌بعدی موزایکی + پروانه آبی (شروع از ثانیه ۸.۱)
+        // پرده ۲: دسته گل سه‌بعدی موزایکی + پروانه آبی با ترکیب lighter برای حل شدن کامل در آسمان پرستاره تمام‌صفحه
         if (t >= 8.1) {
           const bt = t - 8.1;
           const bqAlpha = sstep(0, 1.3, bt);
           const bqCanvas = bqEngine.render(bt);
           ctx.save();
-          ctx.globalCompositeOperation = t < 10.2 ? "lighter" : "source-over";
+          ctx.globalCompositeOperation = "lighter";
           drawFitted(bqCanvas, bqAlpha);
           ctx.restore();
         }
@@ -1415,7 +1485,10 @@ window.CombinedIntro = (function () {
         mode = "ambient";
       },
       burstCenter() {
-        spawnBurst(width / 2, height * 0.45, 26);
+        spawnBurst(width / 2, height * 0.45, 28);
+      },
+      burstAt(x, y, count = 12) {
+        spawnBurst(x, y, count);
       },
     };
   }

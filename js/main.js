@@ -139,29 +139,54 @@
     });
   }
 
-  function showStep(stepId) {
-    document.querySelectorAll(".step").forEach((el) => el.classList.add("hidden"));
+  let isTransitioning = false;
+
+  function showStep(stepId, immediate = false) {
     const next = document.getElementById(stepId);
-    if (next) {
+    if (!next) return;
+
+    const current = Array.from(document.querySelectorAll(".step")).find(
+      (el) => !el.classList.contains("hidden") && el !== next
+    );
+
+    const revealNext = () => {
+      document.querySelectorAll(".step").forEach((el) => {
+        el.classList.add("hidden");
+        el.classList.remove("is-leaving");
+      });
+
       next.classList.remove("hidden");
       next.style.animation = "none";
       void next.offsetWidth;
       next.style.animation = "";
-    }
-    updateStepper(stepId);
 
-    if (stepId === "step-ask") {
-      requestAnimationFrame(() => {
+      updateStepper(stepId);
+
+      if (stepId === "step-ask") {
         requestAnimationFrame(() => {
-          setNoVisible(true);
-          placeNoAtAnchor();
+          requestAnimationFrame(() => {
+            setNoVisible(true);
+            placeNoAtAnchor();
+          });
         });
-      });
-    } else {
-      setNoVisible(false);
+      } else {
+        setNoVisible(false);
+      }
+
+      isTransitioning = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    if (!current || immediate) {
+      revealNext();
+      return;
     }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (isTransitioning) return;
+    isTransitioning = true;
+    setNoVisible(false);
+    current.classList.add("is-leaving");
+    setTimeout(revealNext, 320);
   }
 
   document.querySelectorAll("[data-next]").forEach((btn) => {
@@ -433,9 +458,12 @@
     const wrap = document.getElementById(containerId);
     if (!wrap) return;
     wrap.querySelectorAll(".choice-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
         wrap.querySelectorAll(".choice-pill").forEach((b) => b.classList.remove("is-selected"));
         btn.classList.add("is-selected");
+        if (roseScene && roseScene.burstAt) {
+          roseScene.burstAt(e.clientX, e.clientY, 10);
+        }
         onSelect(btn.getAttribute(attr));
       });
     });
